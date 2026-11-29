@@ -60,10 +60,10 @@ class _AddLogScreenState extends State<AddLogScreen> {
             int.parse(parts[2]),
           );
         } else {
-          _selectedDate = DateTime.now();
+          _selectedDate = _getSmartInitialDate();
         }
       } catch (_) {
-        _selectedDate = DateTime.now();
+        _selectedDate = _getSmartInitialDate();
       }
 
       if (log.nashtaSugarBefore != null) _nashtaBeforeCtrl.text = log.nashtaSugarBefore.toString();
@@ -81,10 +81,31 @@ class _AddLogScreenState extends State<AddLogScreen> {
       if (log.notes != null) _notesCtrl.text = log.notes!;
       _needsCheck = log.needsCheck;
     } else {
-      _selectedDate = DateTime.now();
+      _selectedDate = _getSmartInitialDate();
       // Default usual insulin doses from patient profile
       _insulinMorningCtrl.text = widget.patient.usualMorningDose.toStringAsFixed(0);
       _insulinNightCtrl.text = widget.patient.usualNightDose.toStringAsFixed(0);
+    }
+  }
+
+  DateTime _getSmartInitialDate() {
+    final now = DateTime.now();
+    // If app is opened in early morning hours (midnight to 04:59 AM),
+    // default to yesterday's date because dinner/night reading is being entered
+    if (now.hour < 5) {
+      return now.subtract(const Duration(days: 1));
+    }
+    return now;
+  }
+
+  void _selectQuickDate(DateTime date) {
+    if (date.year != _selectedDate.year ||
+        date.month != _selectedDate.month ||
+        date.day != _selectedDate.day) {
+      setState(() {
+        _selectedDate = date;
+      });
+      _fetchLogForDate(date);
     }
   }
 
@@ -145,25 +166,9 @@ class _AddLogScreenState extends State<AddLogScreen> {
           _notesCtrl.text = log.notes ?? '';
           _needsCheck = log.needsCheck;
         });
-      } else {
-        setState(() {
-          _nashtaBeforeCtrl.clear();
-          _nashtaAfterCtrl.clear();
-          _lunchBeforeCtrl.clear();
-          _lunchAfterCtrl.clear();
-          _insulinLunchCtrl.clear();
-          _dinnerBeforeCtrl.clear();
-          _dinnerAfterCtrl.clear();
-          _notesCtrl.clear();
-          _insulinMorningCtrl.text = widget.patient.usualMorningDose > 0
-              ? widget.patient.usualMorningDose.toStringAsFixed(0)
-              : '';
-          _insulinNightCtrl.text = widget.patient.usualNightDose > 0
-              ? widget.patient.usualNightDose.toStringAsFixed(0)
-              : '';
-          _needsCheck = false;
-        });
       }
+      // Note: If no log exists for this newly picked date, do not clear
+      // any readings the user may have already typed into the form.
     } catch (_) {}
   }
 
@@ -180,6 +185,8 @@ class _AddLogScreenState extends State<AddLogScreen> {
     final payload = <String, dynamic>{
       'log_date': dateStr,
       'needs_check': _needsCheck,
+      if (widget.existingLog != null) 'id': widget.existingLog!.id,
+      if (widget.existingLog != null) 'original_log_date': widget.existingLog!.logDate,
       if (_nashtaBeforeCtrl.text.isNotEmpty) 'nashta_sugar_before': int.tryParse(_nashtaBeforeCtrl.text),
       if (_nashtaAfterCtrl.text.isNotEmpty) 'nashta_sugar_after': int.tryParse(_nashtaAfterCtrl.text),
       if (_insulinMorningCtrl.text.isNotEmpty) 'insulin_morning': double.tryParse(_insulinMorningCtrl.text),
@@ -262,6 +269,9 @@ class _AddLogScreenState extends State<AddLogScreen> {
   @override
   Widget build(BuildContext context) {
     final formattedDate = DateFormat('EEEE, MMM d, yyyy').format(_selectedDate);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -304,6 +314,26 @@ class _AddLogScreenState extends State<AddLogScreen> {
                     style: TextStyle(color: Colors.red.shade800, fontSize: 13),
                   ),
                 ),
+
+              // Quick Date Selector (Yesterday, Today)
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildDateChoiceChip(
+                      label: 'Yesterday (${DateFormat('d MMM').format(yesterday)})',
+                      date: yesterday,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildDateChoiceChip(
+                      label: 'Today (${DateFormat('d MMM').format(today)})',
+                      date: today,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
 
               // Date Selector Card
               InkWell(
@@ -537,6 +567,36 @@ class _AddLogScreenState extends State<AddLogScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDateChoiceChip({required String label, required DateTime date}) {
+    final isSelected = date.year == _selectedDate.year &&
+        date.month == _selectedDate.month &&
+        date.day == _selectedDate.day;
+
+    return InkWell(
+      onTap: () => _selectQuickDate(date),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF0F766E) : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF0F766E) : const Color(0xFFCBD5E1),
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.bold,
+            color: isSelected ? Colors.white : const Color(0xFF1E293B),
+          ),
+        ),
       ),
     );
   }

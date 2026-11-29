@@ -50,8 +50,19 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final localToday = DateFormat('yyyy-MM-dd').format(DateTime.now());
-      final log = await ApiService.getTodayLog(widget.patient.id, localToday);
+      final now = DateTime.now();
+      final localToday = DateFormat('yyyy-MM-dd').format(now);
+      var log = await ApiService.getTodayLog(widget.patient.id, localToday);
+
+      // If early morning (before 5 AM) and today is empty, check yesterday's reading
+      if (log == null && now.hour < 5) {
+        final yesterdayStr = DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 1)));
+        final yesterdayLog = await ApiService.getTodayLog(widget.patient.id, yesterdayStr);
+        if (yesterdayLog != null) {
+          log = yesterdayLog;
+        }
+      }
+
       if (mounted) {
         setState(() {
           _todayLog = log;

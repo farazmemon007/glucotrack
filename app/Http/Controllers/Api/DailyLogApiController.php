@@ -113,6 +113,8 @@ class DailyLogApiController extends Controller
         $this->authorizeAccess($request->user(), $patient);
 
         $validator = Validator::make($request->all(), [
+            'id' => 'nullable|integer',
+            'original_log_date' => 'nullable|date',
             'log_date' => 'required|date',
             'log_time' => 'nullable|string|max:20',
             'nashta_sugar' => 'nullable|integer|between:20,600',
@@ -165,17 +167,53 @@ class DailyLogApiController extends Controller
         $validated['lunch_time'] = $validated['lunch_time_before'] ?? $validated['lunch_time_after'] ?? $validated['lunch_time'] ?? null;
         $validated['dinner_time'] = $validated['dinner_time_before'] ?? $validated['dinner_time_after'] ?? $validated['dinner_time'] ?? null;
 
-        // Check if log already exists for this date -> merge or update
-        $existing = DailyLog::where('patient_id', $patient->id)
-            ->whereDate('log_date', $validated['log_date'])
-            ->first();
+        $originalLogDate = $request->input('original_log_date') ? substr($request->input('original_log_date'), 0, 10) : null;
+        $originalId = $request->input('id');
 
-        if ($existing) {
-            $existing->fill(array_filter($validated, fn($v) => !is_null($v)));
-            $existing->save();
-            $log = $existing;
+        // If an existing record was being edited and its date was changed: move/merge and clean old date
+        if ($originalLogDate && $originalLogDate !== $validated['log_date']) {
+            $oldLog = null;
+            if ($originalId) {
+                $oldLog = DailyLog::where('patient_id', $patient->id)->where('id', $originalId)->first();
+            }
+            if (!$oldLog) {
+                $oldLog = DailyLog::where('patient_id', $patient->id)->whereDate('log_date', $originalLogDate)->first();
+            }
+
+            $targetLog = DailyLog::where('patient_id', $patient->id)
+                ->whereDate('log_date', $validated['log_date'])
+                ->first();
+
+            if ($targetLog) {
+                // Merge data into target log and delete the old log so it doesn't linger
+                $targetLog->fill(array_filter($validated, fn($v) => !is_null($v)));
+                $targetLog->save();
+                if ($oldLog && $oldLog->id !== $targetLog->id) {
+                    $oldLog->delete();
+                }
+                $log = $targetLog;
+            } elseif ($oldLog) {
+                // Simply update the old record's date and fields
+                $oldLog->log_date = $validated['log_date'];
+                $oldLog->fill(array_filter($validated, fn($v) => !is_null($v)));
+                $oldLog->save();
+                $log = $oldLog;
+            } else {
+                $log = DailyLog::create($validated);
+            }
         } else {
-            $log = DailyLog::create($validated);
+            // Standard check if log already exists for this date -> merge or update
+            $existing = DailyLog::where('patient_id', $patient->id)
+                ->whereDate('log_date', $validated['log_date'])
+                ->first();
+
+            if ($existing) {
+                $existing->fill(array_filter($validated, fn($v) => !is_null($v)));
+                $existing->save();
+                $log = $existing;
+            } else {
+                $log = DailyLog::create($validated);
+            }
         }
 
         return response()->json([

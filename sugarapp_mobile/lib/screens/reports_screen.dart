@@ -232,6 +232,105 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
+  void _onRowOptions(DailyLogModel log) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Reading: ${log.logDate}',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF12201C)),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const Divider(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: const Color(0xFFD9EFEB), borderRadius: BorderRadius.circular(8)),
+                  child: const Icon(Icons.edit_outlined, color: Color(0xFF0F766E), size: 20),
+                ),
+                title: const Text('Edit Reading', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: const Text('Change sugar readings, insulin, date or notes', style: TextStyle(fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openEditLog(log);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8)),
+                  child: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                ),
+                title: const Text('Delete Reading', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 14)),
+                subtitle: const Text('Permanently remove this date\'s reading', style: TextStyle(fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _confirmDeleteLog(log);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmDeleteLog(DailyLogModel log) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+        title: const Text('Delete Reading', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+        content: Text('Are you sure you want to permanently delete the reading for ${log.logDate}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              setState(() => _isLoadingSheet = true);
+              try {
+                await ApiService.deleteLog(widget.patient.id, log.id);
+                _fetchStats();
+                _fetchMonthlySheet();
+              } catch (e) {
+                setState(() => _isLoadingSheet = false);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
   int? _calcAvg(List<DailyLogModel> logs, int? Function(DailyLogModel) getter) {
     final vals = logs.map(getter).where((v) => v != null).cast<int>().toList();
     if (vals.isEmpty) return null;
@@ -1007,6 +1106,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: DataTable(
+                          showCheckboxColumn: false,
                           columnSpacing: 18,
                           horizontalMargin: 12,
                           headingRowHeight: 44,
@@ -1030,7 +1130,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           ],
                           rows: filteredLogs.map((log) {
                             return DataRow(
-                              onSelectChanged: (_) => _openEditLog(log),
+                              onSelectChanged: (_) => _onRowOptions(log),
                               cells: [
                                 DataCell(_buildDateCell(log)),
                                 DataCell(_buildSugarCell(log.nashtaSugarBefore ?? log.nashtaSugar, log.nashtaTime)),
