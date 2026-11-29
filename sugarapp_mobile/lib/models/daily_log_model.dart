@@ -46,6 +46,10 @@ class DailyLogModel {
     this.needsCheck = false,
   });
 
+  int? get nashtaSugar => nashtaSugarBefore ?? nashtaSugarAfter;
+  int? get lunchSugar => lunchSugarBefore ?? lunchSugarAfter;
+  int? get dinnerSugar => dinnerSugarBefore ?? dinnerSugarAfter;
+
   factory DailyLogModel.fromJson(Map<String, dynamic> json) {
     int? parseInt(dynamic v) => v != null ? int.tryParse(v.toString()) : null;
     double? parseDouble(dynamic v) => v != null ? double.tryParse(v.toString()) : null;

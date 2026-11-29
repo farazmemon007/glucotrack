@@ -206,6 +206,27 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> getMonthlyLogs(int patientId, {required int month, required int year}) async {
+    final baseUrl = await ApiConfig.getBaseUrl();
+    final url = Uri.parse('$baseUrl/patients/$patientId/logs?month=$month&year=$year&order=asc&all=1');
+
+    final response = await http.get(url, headers: await _headers()).timeout(_timeoutDuration);
+    final data = _parseBody(response);
+
+    if (response.statusCode == 200 && data['success'] == true) {
+      final logs = (data['data'] as List)
+          .map((item) => DailyLogModel.fromJson(item))
+          .toList();
+      final loggedMonths = (data['logged_months'] as List?) ?? [];
+      return {
+        'logs': logs,
+        'logged_months': loggedMonths,
+      };
+    } else {
+      throw Exception(data['message'] ?? 'Failed to load monthly sheet');
+    }
+  }
+
   static Future<DailyLogModel> saveLog(int patientId, Map<String, dynamic> logData) async {
     final baseUrl = await ApiConfig.getBaseUrl();
     final url = Uri.parse('$baseUrl/patients/$patientId/logs');

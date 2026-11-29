@@ -24,7 +24,16 @@ class DailyLogApiController extends Controller
     {
         $this->authorizeAccess($request->user(), $patient);
 
-        $query = DailyLog::where('patient_id', $patient->id)->orderBy('log_date', 'desc');
+        $query = DailyLog::where('patient_id', $patient->id);
+
+        if ($request->has('month') && $request->has('year')) {
+            $query->whereYear('log_date', (int) $request->input('year'))
+                  ->whereMonth('log_date', (int) $request->input('month'));
+            $order = $request->input('order', 'asc');
+            $query->orderBy('log_date', $order);
+        } else {
+            $query->orderBy('log_date', 'desc');
+        }
 
         if ($request->has('from_date')) {
             $query->whereDate('log_date', '>=', $request->input('from_date'));
@@ -33,12 +42,30 @@ class DailyLogApiController extends Controller
             $query->whereDate('log_date', '<=', $request->input('to_date'));
         }
 
+        // Summary of all logged months for quick navigation chips
+        $loggedMonths = DailyLog::where('patient_id', $patient->id)
+            ->selectRaw('DATE_FORMAT(log_date, "%Y-%m") as ym, YEAR(log_date) as y, MONTH(log_date) as m, COUNT(*) as count')
+            ->groupBy('ym', 'y', 'm')
+            ->orderBy('ym', 'desc')
+            ->get();
+
+        if ($request->boolean('all') || (int) $request->input('per_page') >= 100) {
+            $logs = $query->get();
+            return response()->json([
+                'success' => true,
+                'data' => $logs,
+                'logged_months' => $loggedMonths,
+                'total' => $logs->count(),
+            ]);
+        }
+
         $perPage = $request->input('per_page', 15);
         $logs = $query->paginate($perPage);
 
         return response()->json([
             'success' => true,
             'data' => $logs->items(),
+            'logged_months' => $loggedMonths,
             'current_page' => $logs->currentPage(),
             'last_page' => $logs->lastPage(),
             'total' => $logs->total(),
