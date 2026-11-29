@@ -52,7 +52,12 @@ class DailyLogApiController extends Controller
     {
         $this->authorizeAccess($request->user(), $patient);
 
-        $date = $request->input('date', Carbon::today()->toDateString());
+        $date = $request->input('date');
+        if (empty($date)) {
+            $date = Carbon::now('Asia/Karachi')->toDateString();
+        } else {
+            $date = substr($date, 0, 10);
+        }
 
         $log = DailyLog::where('patient_id', $patient->id)
             ->whereDate('log_date', $date)
@@ -81,7 +86,7 @@ class DailyLogApiController extends Controller
         $this->authorizeAccess($request->user(), $patient);
 
         $validator = Validator::make($request->all(), [
-            'log_date' => 'required|date|before_or_equal:today',
+            'log_date' => 'required|date',
             'log_time' => 'nullable|string|max:20',
             'nashta_sugar' => 'nullable|integer|between:20,600',
             'nashta_sugar_before' => 'nullable|integer|between:20,600',
@@ -121,7 +126,7 @@ class DailyLogApiController extends Controller
 
         $validated = $validator->validated();
         $validated['patient_id'] = $patient->id;
-        $validated['log_date'] = Carbon::parse($validated['log_date'])->format('Y-m-d');
+        $validated['log_date'] = substr($validated['log_date'], 0, 10);
         $validated['needs_check'] = $request->boolean('needs_check');
 
         // Sync legacy single fields

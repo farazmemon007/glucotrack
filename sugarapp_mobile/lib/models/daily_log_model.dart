@@ -53,7 +53,7 @@ class DailyLogModel {
     return DailyLogModel(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
       patientId: json['patient_id'] is int ? json['patient_id'] : int.tryParse(json['patient_id'].toString()) ?? 0,
-      logDate: json['log_date']?.toString().split('T').first ?? '',
+      logDate: json['log_date']?.toString().split('T').first.trim() ?? '',
       logTime: json['log_time']?.toString(),
       nashtaSugarBefore: parseInt(json['nashta_sugar_before'] ?? json['nashta_sugar']),
       nashtaSugarAfter: parseInt(json['nashta_sugar_after']),

@@ -50,7 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final log = await ApiService.getTodayLog(widget.patient.id);
+      final localToday = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      final log = await ApiService.getTodayLog(widget.patient.id, localToday);
       if (mounted) {
         setState(() {
           _todayLog = log;

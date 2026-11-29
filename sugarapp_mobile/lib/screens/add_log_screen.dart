@@ -47,10 +47,25 @@ class _AddLogScreenState extends State<AddLogScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedDate = DateTime.now();
 
     final log = widget.existingLog;
-    if (log != null) {
+    if (log != null && log.logDate.isNotEmpty) {
+      try {
+        final pureDate = log.logDate.split('T').first.trim();
+        final parts = pureDate.split('-');
+        if (parts.length == 3) {
+          _selectedDate = DateTime(
+            int.parse(parts[0]),
+            int.parse(parts[1]),
+            int.parse(parts[2]),
+          );
+        } else {
+          _selectedDate = DateTime.now();
+        }
+      } catch (_) {
+        _selectedDate = DateTime.now();
+      }
+
       if (log.nashtaSugarBefore != null) _nashtaBeforeCtrl.text = log.nashtaSugarBefore.toString();
       if (log.nashtaSugarAfter != null) _nashtaAfterCtrl.text = log.nashtaSugarAfter.toString();
       if (log.insulinMorning != null) _insulinMorningCtrl.text = log.insulinMorning.toString();
@@ -66,6 +81,7 @@ class _AddLogScreenState extends State<AddLogScreen> {
       if (log.notes != null) _notesCtrl.text = log.notes!;
       _needsCheck = log.needsCheck;
     } else {
+      _selectedDate = DateTime.now();
       // Default usual insulin doses from patient profile
       _insulinMorningCtrl.text = widget.patient.usualMorningDose.toStringAsFixed(0);
       _insulinNightCtrl.text = widget.patient.usualNightDose.toStringAsFixed(0);
@@ -92,14 +108,18 @@ class _AddLogScreenState extends State<AddLogScreen> {
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
     );
-    if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-      });
-      // Optionally fetch existing log for that picked date
-      _fetchLogForDate(picked);
+    if (picked != null) {
+      final isDifferent = picked.year != _selectedDate.year ||
+          picked.month != _selectedDate.month ||
+          picked.day != _selectedDate.day;
+      if (isDifferent) {
+        setState(() {
+          _selectedDate = picked;
+        });
+        _fetchLogForDate(picked);
+      }
     }
   }
 
@@ -107,7 +127,8 @@ class _AddLogScreenState extends State<AddLogScreen> {
     final dateStr = DateFormat('yyyy-MM-dd').format(date);
     try {
       final log = await ApiService.getTodayLog(widget.patient.id, dateStr);
-      if (log != null && mounted) {
+      if (!mounted) return;
+      if (log != null) {
         setState(() {
           _nashtaBeforeCtrl.text = log.nashtaSugarBefore?.toString() ?? '';
           _nashtaAfterCtrl.text = log.nashtaSugarAfter?.toString() ?? '';
@@ -123,6 +144,24 @@ class _AddLogScreenState extends State<AddLogScreen> {
 
           _notesCtrl.text = log.notes ?? '';
           _needsCheck = log.needsCheck;
+        });
+      } else {
+        setState(() {
+          _nashtaBeforeCtrl.clear();
+          _nashtaAfterCtrl.clear();
+          _lunchBeforeCtrl.clear();
+          _lunchAfterCtrl.clear();
+          _insulinLunchCtrl.clear();
+          _dinnerBeforeCtrl.clear();
+          _dinnerAfterCtrl.clear();
+          _notesCtrl.clear();
+          _insulinMorningCtrl.text = widget.patient.usualMorningDose > 0
+              ? widget.patient.usualMorningDose.toStringAsFixed(0)
+              : '';
+          _insulinNightCtrl.text = widget.patient.usualNightDose > 0
+              ? widget.patient.usualNightDose.toStringAsFixed(0)
+              : '';
+          _needsCheck = false;
         });
       }
     } catch (_) {}

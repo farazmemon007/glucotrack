@@ -248,7 +248,11 @@ class _LogsHistoryScreenState extends State<LogsHistoryScreen> {
                                   final log = filteredLogs[index];
                                   DateTime? parsedDate;
                                   try {
-                                    parsedDate = DateTime.parse(log.logDate);
+                                    final cleanDate = log.logDate.split('T').first.trim();
+                                    final parts = cleanDate.split('-');
+                                    if (parts.length == 3) {
+                                      parsedDate = DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+                                    }
                                   } catch (_) {}
 
                                   final displayDate = parsedDate != null
