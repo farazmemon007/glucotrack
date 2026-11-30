@@ -234,11 +234,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: Colors.red.shade300),
                             ),
-                            child: Row(
+                            child: const Row(
                               children: [
-                                const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
-                                const SizedBox(width: 12),
-                                const Expanded(
+                                Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+                                SizedBox(width: 12),
+                                Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [

@@ -15,7 +15,7 @@ class ReportsScreen extends StatefulWidget {
 }
 
 class _ReportsScreenState extends State<ReportsScreen> {
-  // Tab: 0 = Summary / Overview, 1 = Monthly Sheet
+  // Tab: 0 = Summary & Analytics, 1 = Monthly Sheet
   int _selectedTab = 0;
 
   // Overview State
@@ -166,8 +166,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.picture_as_pdf, color: Colors.red),
             SizedBox(width: 8),
             Text('Export PDF Report', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -235,62 +235,181 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void _onRowOptions(DailyLogModel log) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Reading: ${log.logDate}',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF12201C)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Day Log: ${log.logDate}',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      ),
+                      Text(
+                        'Target Range: ${widget.patient.targetLow}–${widget.patient.targetHigh} mg/dL',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                    ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
               ),
-              const Divider(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFD9EFEB), borderRadius: BorderRadius.circular(8)),
-                  child: const Icon(Icons.edit_outlined, color: Color(0xFF0F766E), size: 20),
+              const SizedBox(height: 14),
+
+              // Detailed Readings Breakdown Card
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                title: const Text('Edit Reading', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                subtitle: const Text('Change sugar readings, insulin, date or notes', style: TextStyle(fontSize: 12)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openEditLog(log);
-                },
+                child: Column(
+                  children: [
+                    _buildDetailRow('🌅 Breakfast (Nashta)', log.nashtaSugarBefore, log.nashtaSugarAfter, log.insulinMorning, log.nashtaTime),
+                    const Divider(height: 16),
+                    _buildDetailRow('☀️ Lunch', log.lunchSugarBefore, log.lunchSugarAfter, log.insulinLunch, log.lunchTime),
+                    const Divider(height: 16),
+                    _buildDetailRow('🌙 Dinner', log.dinnerSugarBefore, log.dinnerSugarAfter, log.insulinNight, log.dinnerTime),
+                  ],
+                ),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8)),
-                  child: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+
+              if (log.notes != null && log.notes!.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.notes, size: 18, color: Color(0xFFD97706)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          log.notes!,
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                title: const Text('Delete Reading', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 14)),
-                subtitle: const Text('Permanently remove this date\'s reading', style: TextStyle(fontSize: 12)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _confirmDeleteLog(log);
-                },
+              ],
+
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F766E),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit Reading', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openEditLog(log);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFEF4444),
+                      side: const BorderSide(color: Color(0xFFEF4444)),
+                      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _confirmDeleteLog(log);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildDetailRow(String mealTitle, int? before, int? after, double? insulin, String? time) {
+    final hasReading = before != null || after != null || (insulin != null && insulin > 0);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          mealTitle,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF0F172A)),
+        ),
+        if (!hasReading)
+          const Text('No reading', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12))
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (before != null)
+                Text(
+                  '$before mg',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E)),
+                ),
+              if (before != null && after != null)
+                const Text(' / ', style: TextStyle(color: Colors.grey)),
+              if (after != null)
+                Text(
+                  'After: $after',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F766E)),
+                ),
+              if (insulin != null && insulin > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF2FF),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    '💉${insulin.toStringAsFixed(0)}u',
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+      ],
     );
   }
 
@@ -340,12 +459,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6F5),
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text('${widget.patient.name} - Reports'),
+        title: Text(
+          '${widget.patient.name} - Reports',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+        ),
         backgroundColor: Colors.white,
         elevation: 0.5,
-        foregroundColor: const Color(0xFF12201C),
+        foregroundColor: const Color(0xFF0F172A),
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
@@ -357,36 +479,51 @@ class _ReportsScreenState extends State<ReportsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top Header & Segmented Switcher (Overview vs Sheet View)
+            // Top Header & Modern Segmented Switcher (Overview vs Sheet View)
             Container(
               color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        widget.patient.name,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF12201C),
-                        ),
+                      Row(
+                        children: [
+                          const Icon(Icons.person_outline, size: 18, color: Color(0xFF0F766E)),
+                          const SizedBox(width: 6),
+                          Text(
+                            widget.patient.name,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Target: ${widget.patient.targetLow}–${widget.patient.targetHigh} mg/dL',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF5F726C)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Text(
+                          'Target: ${widget.patient.targetLow}–${widget.patient.targetHigh} mg/dL',
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  // Segmented Switcher
+                  const SizedBox(height: 12),
+
+                  // Pill-style Segmented Switcher
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD9EFEB),
-                      borderRadius: BorderRadius.circular(999),
+                      color: const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.all(3),
                     child: Row(
@@ -395,20 +532,40 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           child: GestureDetector(
                             onTap: () => setState(() => _selectedTab = 0),
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: const Duration(milliseconds: 180),
                               padding: const EdgeInsets.symmetric(vertical: 9),
                               decoration: BoxDecoration(
                                 color: _selectedTab == 0 ? const Color(0xFF0F766E) : Colors.transparent,
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: _selectedTab == 0
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.08),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : [],
                               ),
                               alignment: Alignment.center,
-                              child: Text(
-                                'Overview',
-                                style: TextStyle(
-                                  color: _selectedTab == 0 ? Colors.white : const Color(0xFF12201C),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.insights,
+                                    size: 16,
+                                    color: _selectedTab == 0 ? Colors.white : const Color(0xFF475569),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Analytics',
+                                    style: TextStyle(
+                                      color: _selectedTab == 0 ? Colors.white : const Color(0xFF475569),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -420,11 +577,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               _fetchMonthlySheet();
                             },
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: const Duration(milliseconds: 180),
                               padding: const EdgeInsets.symmetric(vertical: 9),
                               decoration: BoxDecoration(
                                 color: _selectedTab == 1 ? const Color(0xFF0F766E) : Colors.transparent,
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: _selectedTab == 1
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.08),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : [],
                               ),
                               alignment: Alignment.center,
                               child: Row(
@@ -432,14 +598,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                 children: [
                                   Icon(
                                     Icons.table_chart_outlined,
-                                    size: 15,
-                                    color: _selectedTab == 1 ? Colors.white : const Color(0xFF12201C),
+                                    size: 16,
+                                    color: _selectedTab == 1 ? Colors.white : const Color(0xFF475569),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Monthly Sheet',
                                     style: TextStyle(
-                                      color: _selectedTab == 1 ? Colors.white : const Color(0xFF12201C),
+                                      color: _selectedTab == 1 ? Colors.white : const Color(0xFF475569),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
                                     ),
@@ -468,7 +634,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   // ==========================================
-  // VIEW 1: OVERVIEW / SUMMARY
+  // VIEW 1: OVERVIEW / SUMMARY & CHARTS
   // ==========================================
   Widget _buildOverviewView() {
     if (_isLoadingStats) {
@@ -505,17 +671,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Monthly Sheet Card (Exact replica of user's mock)
+            // Quick Sheet View Card
             Container(
               margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 6,
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ],
@@ -524,34 +690,51 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Monthly Sheet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF12201C),
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD9EFEB),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.table_chart, color: Color(0xFF0F766E), size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Monthly Sheet View',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          Text(
+                            'Full month sugar & insulin table',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Poore mahine ki sugar aur insulin readings ek table mein dekhein.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF5F726C)),
-                  ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0F766E),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      icon: const Icon(Icons.table_chart_outlined, size: 20),
+                      icon: const Icon(Icons.calendar_view_month, size: 18),
                       label: const Text(
-                        'Sheet View kholein',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        'Open Sheet View',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                       onPressed: () {
                         setState(() => _selectedTab = 1);
@@ -572,24 +755,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 const Spacer(),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red.shade700,
-                    side: BorderSide(color: Colors.red.shade300),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    foregroundColor: const Color(0xFFDC2626),
+                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  icon: const Icon(Icons.picture_as_pdf, size: 16),
-                  label: const Text('PDF Sheet', style: TextStyle(fontSize: 12)),
+                  icon: const Icon(Icons.picture_as_pdf, size: 15),
+                  label: const Text('PDF Sheet', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   onPressed: () => _showMonthPdfDialog(),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Main Average Card
+            // Main Period Average Card (Modern Deep Gradient)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF0F766E), Color(0xFF134E4A)],
+                  colors: [Color(0xFF0D5C54), Color(0xFF0F766E)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -597,7 +781,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 boxShadow: [
                   BoxShadow(
                     color: const Color(0xFF0F766E).withValues(alpha: 0.25),
-                    blurRadius: 10,
+                    blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
                 ],
@@ -612,14 +796,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         'PERIOD AVERAGE',
                         style: TextStyle(
                           color: Colors.white70,
-                          fontSize: 12,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1,
                         ),
                       ),
-                      Text(
-                        'Target: ${widget.patient.targetLow}–${widget.patient.targetHigh} mg/dL',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Target: ${widget.patient.targetLow}–${widget.patient.targetHigh} mg',
+                          style: const TextStyle(color: Colors.white, fontSize: 11),
+                        ),
                       ),
                     ],
                   ),
@@ -639,19 +830,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       const SizedBox(width: 8),
                       const Text(
                         'mg/dL',
-                        style: TextStyle(color: Colors.white70, fontSize: 16),
+                        style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
-                    'Based on $totalReadings recorded sugar tests',
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    'Calculated from $totalReadings recorded sugar tests',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12.5),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             // Stats Breakdown Grid
             Row(
@@ -684,9 +875,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
-            // Meal-wise Averages
+            // Meal-wise Averages Card
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -698,32 +889,32 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Meal Averages',
+                    'Meal-wise Average Sugar',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
+                      color: Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _buildMealAvgRow('Nashta (Breakfast)', mealAvgs['nashta']?['average']),
+                  _buildMealAvgRow('🌅 Nashta (Breakfast)', mealAvgs['nashta']?['average']),
                   const Divider(height: 16),
-                  _buildMealAvgRow('Lunch', mealAvgs['lunch']?['average']),
+                  _buildMealAvgRow('☀️ Lunch (Dopahar)', mealAvgs['lunch']?['average']),
                   const Divider(height: 16),
-                  _buildMealAvgRow('Dinner', mealAvgs['dinner']?['average']),
+                  _buildMealAvgRow('🌙 Dinner (Raat)', mealAvgs['dinner']?['average']),
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
-            // Needs Attention / Doctor Review Alerts
+            // Doctor Attention Review Alerts
             if (needsAttention.isNotEmpty) ...[
               const Text(
                 'Needs Attention (Doctor Review)',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
+                  color: Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(height: 10),
@@ -733,17 +924,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isHigh ? Colors.red.shade50 : const Color(0xFFFEF3C7),
+                    color: isHigh ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isHigh ? Colors.red.shade200 : Colors.amber.shade300,
+                      color: isHigh ? const Color(0xFFFECACA) : const Color(0xFFFDE68A),
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         isHigh ? Icons.warning_rounded : Icons.info_outline,
-                        color: isHigh ? Colors.red : Colors.amber.shade800,
+                        color: isHigh ? const Color(0xFFDC2626) : const Color(0xFFD97706),
                         size: 22,
                       ),
                       const SizedBox(width: 10),
@@ -756,14 +947,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: isHigh ? Colors.red.shade900 : Colors.amber.shade900,
+                                color: isHigh ? const Color(0xFF991B1B) : const Color(0xFF92400E),
                               ),
                             ),
                             Text(
                               '${item['date']} • ${item['detail']}',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: isHigh ? Colors.red.shade700 : Colors.amber.shade800,
+                                color: isHigh ? const Color(0xFFB91C1C) : const Color(0xFFB45309),
                               ),
                             ),
                           ],
@@ -781,7 +972,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   // ==========================================
-  // VIEW 2: MONTHLY SHEET (TABLE VIEW)
+  // VIEW 2: MONTHLY SHEET (RESPONSIVE - ZERO HORIZONTAL SCROLL)
   // ==========================================
   Widget _buildSheetView() {
     final prevMonthStr = _shortMonthNames[(_sheetMonth + 10) % 12];
@@ -800,8 +991,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             }
           }).toList();
 
-    final avgBreakfast = _calcAvg(filteredLogs, (l) => l.nashtaSugarBefore ?? l.nashtaSugar);
-    final avgDinner = _calcAvg(filteredLogs, (l) => l.dinnerSugarBefore ?? l.dinnerSugar);
+    final avgBreakfast = _calcAvg(filteredLogs, (l) => l.nashtaSugar);
+    final avgDinner = _calcAvg(filteredLogs, (l) => l.dinnerSugar);
 
     return RefreshIndicator(
       onRefresh: _fetchMonthlySheet,
@@ -812,64 +1003,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Top Bar: Back to Overview & Month Subtitle
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F766E),
-                    padding: EdgeInsets.zero,
-                  ),
-                  icon: const Icon(Icons.arrow_back, size: 16),
-                  label: const Text(
-                    'Reports Overview',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  onPressed: () => setState(() => _selectedTab = 0),
-                ),
-                Text(
-                  '${_monthNames[_sheetMonth - 1]} $_sheetYear',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF12201C),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-
             // Controls Card: Navigation, Filter Date & Logged Months
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 4,
-                    offset: const Offset(0, 2),
+                    offset: const Offset(0, 1),
                   ),
                 ],
               ),
               child: Column(
                 children: [
-                  // Month Navigator (‹ Oct [November] [2026] Dec ›)
+                  // Month Navigator Row
                   Row(
                     children: [
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
                         ),
                         onPressed: () => _shiftMonth(-1),
                         child: Text(
                           '‹ $prevMonthStr',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF12201C), fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -878,7 +1041,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
                             color: const Color(0xFFD9EFEB),
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<int>(
@@ -909,13 +1072,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<int>(
                             value: _sheetYear,
-                            style: const TextStyle(color: Color(0xFF12201C), fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13),
                             items: [2024, 2025, 2026, 2027, 2028].map((y) {
                               return DropdownMenuItem(value: y, child: Text('$y'));
                             }).toList(),
@@ -935,13 +1098,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
                         ),
                         onPressed: () => _shiftMonth(1),
                         child: Text(
                           '$nextMonthStr ›',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF12201C), fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -955,7 +1118,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     children: [
                       const Text(
                         'Filter Date: ',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF5F726C), fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(width: 8),
                       InkWell(
@@ -974,7 +1137,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               Icon(
                                 Icons.calendar_today,
                                 size: 13,
-                                color: _filterDate != null ? const Color(0xFF0F766E) : const Color(0xFF5F726C),
+                                color: _filterDate != null ? const Color(0xFF0F766E) : const Color(0xFF64748B),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -982,7 +1145,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: _filterDate != null ? FontWeight.bold : FontWeight.normal,
-                                  color: _filterDate != null ? const Color(0xFF0F766E) : const Color(0xFF12201C),
+                                  color: _filterDate != null ? const Color(0xFF0F766E) : const Color(0xFF0F172A),
                                 ),
                               ),
                             ],
@@ -999,14 +1162,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               color: Color(0xFFE2E8F0),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.close, size: 14, color: Color(0xFF5F726C)),
+                            child: const Icon(Icons.close, size: 14, color: Color(0xFF64748B)),
                           ),
                         ),
                       ],
                     ],
                   ),
 
-                  // Logged Months Chips
+                  // Logged Months Quick Jump Chips
                   if (_loggedMonths.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     const Divider(height: 1, color: Color(0xFFE2E8F0)),
@@ -1016,7 +1179,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       children: [
                         const Text(
                           'Logged: ',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF5F726C), fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                         ),
                         Expanded(
                           child: SingleChildScrollView(
@@ -1036,9 +1199,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                     labelStyle: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: isCur ? Colors.white : const Color(0xFF12201C),
+                                      color: isCur ? Colors.white : const Color(0xFF0F172A),
                                     ),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     padding: const EdgeInsets.symmetric(horizontal: 4),
                                     onPressed: () {
                                       setState(() {
@@ -1062,7 +1225,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             const SizedBox(height: 14),
 
-            // Table Card
+            // ==========================================
+            // RESPONSIVE LOG SHEET (100% NO HORIZONTAL SCROLL)
+            // ==========================================
             if (_isLoadingSheet)
               Container(
                 padding: const EdgeInsets.all(40),
@@ -1088,126 +1253,153 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE6ECEA)),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
+                      color: Colors.black.withValues(alpha: 0.03),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   child: Column(
                     children: [
-                      // Scrollable Table
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: DataTable(
-                          showCheckboxColumn: false,
-                          columnSpacing: 18,
-                          horizontalMargin: 12,
-                          headingRowHeight: 44,
-                          dataRowMinHeight: 46,
-                          dataRowMaxHeight: 52,
-                          headingRowColor: WidgetStateProperty.all(const Color(0xFF12201C)),
-                          headingTextStyle: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                            letterSpacing: 0.6,
-                          ),
-                          columns: const [
-                            DataColumn(label: Text('DATE')),
-                            DataColumn(label: Text('BREAKFAST')),
-                            DataColumn(label: Text('INS. AM')),
-                            DataColumn(label: Text('LUNCH')),
-                            DataColumn(label: Text('DINNER')),
-                            DataColumn(label: Text('INS. PM')),
-                            DataColumn(label: Text('NOTES')),
+                      // Responsive Table Header: Exactly 100% Screen Width, 0 Horizontal Scroll!
+                      Container(
+                        color: const Color(0xFF0F172A),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        child: const Row(
+                          children: [
+                            SizedBox(
+                              width: 72,
+                              child: Text(
+                                'DATE',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'BREAKFAST',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'LUNCH',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'DINNER',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
                           ],
-                          rows: filteredLogs.map((log) {
-                            return DataRow(
-                              onSelectChanged: (_) => _onRowOptions(log),
-                              cells: [
-                                DataCell(_buildDateCell(log)),
-                                DataCell(_buildSugarCell(log.nashtaSugarBefore ?? log.nashtaSugar, log.nashtaTime)),
-                                DataCell(_buildInsulinCell(log.insulinMorning)),
-                                DataCell(_buildSugarCell(log.lunchSugarBefore ?? log.lunchSugar, log.lunchTime)),
-                                DataCell(_buildSugarCell(log.dinnerSugarBefore ?? log.dinnerSugar, log.dinnerTime)),
-                                DataCell(_buildInsulinCell(log.insulinNight)),
-                                DataCell(_buildNotesCell(log)),
-                              ],
-                            );
-                          }).toList(),
                         ),
                       ),
 
-                      // Empty State if no logs
+                      // Rows (Each row fits on mobile screen, with tap to view/edit)
                       if (filteredLogs.isEmpty)
                         Container(
                           padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
                           alignment: Alignment.center,
                           child: Column(
                             children: [
-                              Icon(Icons.event_busy, size: 48, color: Colors.grey.shade400),
+                              Icon(Icons.event_busy, size: 44, color: Colors.grey.shade400),
                               const SizedBox(height: 10),
                               Text(
-                                'No records available for ${_monthNames[_sheetMonth - 1]} $_sheetYear.',
-                                style: const TextStyle(fontSize: 14, color: Color(0xFF5F726C)),
+                                'No records for ${_monthNames[_sheetMonth - 1]} $_sheetYear.',
+                                style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
                               ),
                             ],
                           ),
-                        ),
+                        )
+                      else
+                        ...filteredLogs.asMap().entries.map((entry) {
+                          final idx = entry.key;
+                          final log = entry.value;
+                          final isEven = idx % 2 == 0;
+                          return _buildResponsiveRow(log, isEven);
+                        }),
                     ],
                   ),
                 ),
               ),
 
-            // Legend
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+            // Legend Row
+            Container(
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFDE8DC),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      '191',
-                      style: TextStyle(
-                        color: Color(0xFFA53A12),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFFFFEDD5), borderRadius: BorderRadius.circular(4)),
+                        child: const Text('191', style: TextStyle(color: Color(0xFFC2410C), fontWeight: FontWeight.bold, fontSize: 10)),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      Text('High (>${widget.patient.targetHigh})', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Above high limit (>${widget.patient.targetHigh})',
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF5F726C)),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(4)),
+                        child: const Text('110', style: TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold, fontSize: 10)),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text('In Target', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                    ],
                   ),
-                  const SizedBox(width: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFA53A12), width: 1.5),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      '?',
-                      style: TextStyle(color: Color(0xFFA53A12), fontWeight: FontWeight.bold, fontSize: 10),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'Unclear / Doctor check',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF5F726C)),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(4)),
+                        child: const Text('💉30u', style: TextStyle(color: Color(0xFF4F46E5), fontWeight: FontWeight.bold, fontSize: 10)),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text('Insulin', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                    ],
                   ),
                 ],
               ),
@@ -1226,7 +1418,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
+                          color: Colors.black.withValues(alpha: 0.02),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -1235,7 +1427,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Avg Breakfast', style: TextStyle(fontSize: 12, color: Color(0xFF5F726C))),
+                        const Text('Avg Breakfast', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                         const SizedBox(height: 4),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1246,12 +1438,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF12201C),
+                                color: Color(0xFF0F172A),
                               ),
                             ),
                             if (avgBreakfast != null) ...[
                               const SizedBox(width: 4),
-                              const Text('mg/dL', style: TextStyle(fontSize: 12, color: Color(0xFF5F726C))),
+                              const Text('mg/dL', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                             ],
                           ],
                         ),
@@ -1269,7 +1461,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
+                          color: Colors.black.withValues(alpha: 0.02),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -1278,7 +1470,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Avg Dinner', style: TextStyle(fontSize: 12, color: Color(0xFF5F726C))),
+                        const Text('Avg Dinner', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                         const SizedBox(height: 4),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1289,12 +1481,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF12201C),
+                                color: Color(0xFF0F172A),
                               ),
                             ),
                             if (avgDinner != null) ...[
                               const SizedBox(width: 4),
-                              const Text('mg/dL', style: TextStyle(fontSize: 12, color: Color(0xFF5F726C))),
+                              const Text('mg/dL', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                             ],
                           ],
                         ),
@@ -1311,16 +1503,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF12201C),
+                  backgroundColor: const Color(0xFF0F172A),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.download, size: 19),
                 label: Text(
-                  '⬇ Export PDF (${_shortMonthNames[_sheetMonth - 1]} $_sheetYear)',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  '⬇ Export Official PDF (${_shortMonthNames[_sheetMonth - 1]} $_sheetYear)',
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
                 ),
                 onPressed: () => _showMonthPdfDialog(_sheetMonth, _sheetYear),
               ),
@@ -1333,125 +1525,169 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   // ==========================================
-  // TABLE CELL BUILDERS
+  // RESPONSIVE ROW BUILDER (ZERO HORIZONTAL SCROLL)
   // ==========================================
-  Widget _buildDateCell(DailyLogModel log) {
-    String dayLabel = '';
+  Widget _buildResponsiveRow(DailyLogModel log, bool isEven) {
+    String dayNum = '';
+    String dayName = '';
     try {
       final parts = log.logDate.split('T').first.trim().split('-');
       if (parts.length == 3) {
-        final d = int.parse(parts[2]);
-        final m = int.parse(parts[1]);
-        dayLabel = '$d ${_shortMonthNames[m - 1]}';
+        final d = DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+        dayNum = '${d.day} ${_shortMonthNames[d.month - 1]}';
+        dayName = DateFormat('E').format(d);
       } else {
-        dayLabel = log.logDate;
+        dayNum = log.logDate;
       }
     } catch (_) {
-      dayLabel = log.logDate;
+      dayNum = log.logDate;
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          dayLabel,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 13.5,
-            color: Color(0xFF12201C),
+    return InkWell(
+      onTap: () => _onRowOptions(log),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: isEven ? Colors.white : const Color(0xFFF8FAFC),
+          border: const Border(
+            bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8),
           ),
         ),
-      ],
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Date Column (72px fixed)
+            SizedBox(
+              width: 72,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        dayNum,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      if (log.needsCheck) ...[
+                        const SizedBox(width: 3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            border: Border.all(color: const Color(0xFFEF4444), width: 1),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: const Text('?', style: TextStyle(color: Color(0xFFEF4444), fontSize: 9, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Text(
+                    dayName,
+                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+
+            // Breakfast Column
+            Expanded(
+              child: _buildMealColumn(
+                sugar: log.nashtaSugar,
+                insulin: log.insulinMorning,
+              ),
+            ),
+
+            // Lunch Column
+            Expanded(
+              child: _buildMealColumn(
+                sugar: log.lunchSugar,
+                insulin: log.insulinLunch,
+              ),
+            ),
+
+            // Dinner Column
+            Expanded(
+              child: _buildMealColumn(
+                sugar: log.dinnerSugar,
+                insulin: log.insulinNight,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildSugarCell(int? value, String? time) {
-    if (value == null) {
-      return const Text('-', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14));
+  Widget _buildMealColumn({int? sugar, double? insulin}) {
+    if (sugar == null && (insulin == null || insulin <= 0)) {
+      return const Center(
+        child: Text('-', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w500)),
+      );
     }
 
-    final isHigh = value > widget.patient.targetHigh;
+    final isHigh = sugar != null && sugar > widget.patient.targetHigh;
+    final isLow = sugar != null && sugar < widget.patient.targetLow;
+
+    Color bgColor = const Color(0xFFF1F5F9);
+    Color textColor = const Color(0xFF0F172A);
+
+    if (isHigh) {
+      bgColor = const Color(0xFFFFEDD5); // Warm Soft Peach/Amber
+      textColor = const Color(0xFFC2410C); // Dark Orange/Red
+    } else if (isLow) {
+      bgColor = const Color(0xFFFEF3C7);
+      textColor = const Color(0xFFB45309);
+    } else if (sugar != null) {
+      bgColor = const Color(0xFFDCFCE7); // Soft Green
+      textColor = const Color(0xFF15803D);
+    }
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (isHigh)
+        if (sugar != null)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
             decoration: BoxDecoration(
-              color: const Color(0xFFFDE8DC),
-              borderRadius: BorderRadius.circular(8),
+              color: bgColor,
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              '$value',
-              style: const TextStyle(
-                color: Color(0xFFA53A12),
+              '$sugar',
+              style: TextStyle(
+                color: textColor,
                 fontWeight: FontWeight.bold,
-                fontSize: 13.5,
+                fontSize: 13,
               ),
             ),
           )
         else
-          Text(
-            '$value',
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Color(0xFF12201C),
-            ),
-          ),
-        if (time != null && time.isNotEmpty)
-          Text(
-            time,
-            style: const TextStyle(fontSize: 9.5, color: Color(0xFF5F726C)),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildInsulinCell(double? value) {
-    if (value == null) {
-      return const Text('-', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14));
-    }
-    return Text(
-      value.toStringAsFixed(0),
-      style: const TextStyle(fontSize: 13.5, color: Color(0xFF12201C), fontWeight: FontWeight.w500),
-    );
-  }
-
-  Widget _buildNotesCell(DailyLogModel log) {
-    final hasNote = log.notes != null && log.notes!.trim().isNotEmpty;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (log.needsCheck)
+          const Text('-', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+        if (insulin != null && insulin > 0) ...[
+          const SizedBox(height: 2),
           Container(
-            margin: const EdgeInsets.only(right: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
             decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFA53A12), width: 1.5),
+              color: const Color(0xFFEEF2FF),
               borderRadius: BorderRadius.circular(4),
-              color: const Color(0xFFFEF3C7),
             ),
-            child: const Text(
-              '?',
-              style: TextStyle(
-                color: Color(0xFFA53A12),
+            child: Text(
+              '💉${insulin.toStringAsFixed(0)}u',
+              style: const TextStyle(
+                fontSize: 9.5,
                 fontWeight: FontWeight.bold,
-                fontSize: 10,
+                color: Color(0xFF4F46E5),
               ),
             ),
           ),
-        Text(
-          hasNote ? log.notes! : '-',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            color: hasNote ? const Color(0xFF334155) : const Color(0xFF94A3B8),
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -1463,7 +1699,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       selected: isSelected,
       selectedColor: const Color(0xFF0F766E),
       labelStyle: TextStyle(
-        color: isSelected ? Colors.white : const Color(0xFF1E293B),
+        color: isSelected ? Colors.white : const Color(0xFF0F172A),
         fontWeight: FontWeight.bold,
         fontSize: 12,
       ),
@@ -1518,7 +1754,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(meal, style: const TextStyle(fontSize: 14, color: Color(0xFF334155))),
+        Text(meal, style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155), fontWeight: FontWeight.w500)),
         Text(
           valStr,
           style: const TextStyle(
